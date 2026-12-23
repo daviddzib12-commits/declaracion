@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Una Carta Especial Para Ti</title>
+    
+    <!-- Tailwind CSS para diseño responsivo y utilidades -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Playfair Display & Cormorant Garamond (elegancia clásica) + Quicksand (detalles limpios) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Quicksand:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================
+           VARIABLES DE DISEÑO Y PALETA ROMÁNTICA
+           ========================================= */
+        :root {
+            --bg-cream: #fbf6f0;
+            --bg-paper: #fffdf9;
+            --rose-dusty: #d88c9a;
+            --rose-soft: #f3dce0;
+            --wine: #7c2d3c;
+            --wine-dark: #5a1e2a;
+            --gold: #c5a059;
+            --gold-light: #e5cfa0;
+            --text-main: #4a3538;
+            --text-muted: #8c7276;
+        }
+
+        body {
+            background-color: var(--bg-cream);
+            color: var(--text-main);
+            font-family: 'Quicksand', -apple-system, BlinkMacSystemFont, sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+            /* Textura sutil de papel pergamino mediante gradientes */
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(216, 140, 154, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(197, 160, 89, 0.1) 0%, transparent 50%),
+                repeating-linear-gradient(0deg, rgba(197, 160, 89, 0.015) 0px, rgba(197, 160, 89, 0.015) 1px, transparent 1px, transparent 4px);
+        }
+
+        .font-serif-title {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+
+        .font-serif-letter {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+        }
+
+        /* =========================================
+           CANVAS DE PARTÍCULAS Y CONFETI
+           ========================================= */
+        #bg-particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* =========================================
+           PANEL DE FRASE OCULTA (REVELACIÓN)
+           ========================================= */
+        .word-slot {
+            position: relative;
+            border-bottom: 2px solid rgba(197, 160, 89, 0.35);
+            transition: all 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+            min-width: 72px;
+        }
+
+        .word-slot.revealed {
+            border-bottom-color: var(--gold);
+            background: linear-gradient(180deg, transparent 60%, rgba(197, 160, 89, 0.12) 100%);
+        }
+
+        .word-slot .word-text {
+            opacity: 0;
+            transform: translateY(10px) scale(0.95);
+            transition: all 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .word-slot.revealed .word-text {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .word-slot .word-placeholder {
+            transition: opacity 0.4s ease;
+        }
+
+        .word-slot.revealed .word-placeholder {
+            opacity: 0;
+        }
+
+        .phrase-complete-glow {
+            animation: softGoldenGlow 2.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes softGoldenGlow {
+            0% { text-shadow: 0 0 8px rgba(197, 160, 89, 0.2); }
+            100% { text-shadow: 0 0 18px rgba(197, 160, 89, 0.55); }
+        }
+
+        /* =========================================
+           ESTILOS DE SOBRES Y SELLOS DE LACRE
+           ========================================= */
+        .envelope-card {
+            perspective: 1000px;
+            transition: transform 0.35s ease, filter 0.35s ease;
+        }
+
+        .envelope-card.available {
+            cursor: pointer;
+        }
+
+        .envelope-card.available:hover {
+            transform: translateY(-6px);
+        }
+
+        .envelope-card.locked {
+            opacity: 0.65;
+            cursor: not-allowed;
+            filter: saturate(0.65);
+        }
+
+        .envelope-card.opened {
+            cursor: pointer;
+        }
+
+        .envelope-body {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10.5;
+            background: linear-gradient(145deg, #fffdf9 0%, #f7ede2 100%);
+            border: 1px solid rgba(197, 160, 89, 0.45);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px -8px rgba(124, 45, 60, 0.14), 0 4px 10px -4px rgba(197, 160, 89, 0.15);
+            overflow: hidden;
+            transition: box-shadow 0.4s ease, border-color 0.4s ease;
+        }
+
+        /* Brillo sutil para el sobre disponible */
+        .envelope-card.available .envelope-body {
+            border-color: var(--gold);
+            animation: envelopePulse 2.6s infinite ease-in-out;
+        }
+
+        @keyframes envelopePulse {
+            0%, 100% {
+                box-shadow: 0 10px 25px -8px rgba(124, 45, 60, 0.16), 0 0 0 0 rgba(197, 160, 89, 0.35);
+            }
+            50% {
+                box-shadow: 0 14px 30px -6px rgba(124, 45, 60, 0.22), 0 0 0 7px rgba(197, 160, 89, 0);
+            }
+        }
+
+        /* Pliegues internos del sobre */
+        .envelope-fold-left,
+        .envelope-fold-right,
+        .envelope-fold-bottom {
+            position: absolute;
+            pointer-events: none;
+        }
+
+        .envelope-fold-bottom {
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 60%;
+            background: linear-gradient(to top, #f3e6d8 0%, #faf3ea 100%);
+            clip-path: polygon(0 100%, 50% 15%, 100% 100%);
+            border-top: 1px solid rgba(197, 160, 89, 0.25);
+            z-index: 2;
+        }
+
+        .envelope-fold-left {
+            top: 0;
+            left: 0;
+            width: 55%;
+            height: 100%;
+            background: linear-gradient(to right, #f5eadf 0%, #fcf7f1 100%);
+            clip-path: polygon(0 0, 100% 52%, 0 100%);
+            z-index: 1;
+        }
+
+        .envelope-fold-right {
+            top: 0;
+            right: 0;
+            width: 55%;
+            height: 100%;
+            background: linear-gradient(to left, #f5eadf 0%, #fcf7f1 100%);
+            clip-path: polygon(100% 0, 0 52%, 100% 100%);
+            z-index: 1;
+        }
+
+        /* Solapa superior animada */
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 58%;
+            background: linear-gradient(180deg, #fffdf9 0%, #f1e3d3 100%);
+            clip-path: polygon(0 0, 100% 0, 50% 100%);
+            transform-origin: top center;
+            transition: transform 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 4;
+            filter: drop-shadow(0 3px 4px rgba(124, 45, 60, 0.12));
+        }
+
+        .envelope-card.opening .envelope-flap,
+        .envelope-card.opened .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 1;
+        }
+
+        /* Hoja interior que asoma al abrir */
+        .envelope-letter-peek {
+            position: absolute;
+            left: 10%;
+            right: 10%;
+            bottom: 8%;
+            height: 75%;
+            background: #ffffff;
+            border: 1px solid rgba(197, 160, 89, 0.35);
+            border-radius: 6px;
+            z-index: 2;
+            transform: translateY(15%);
+            transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .envelope-card.opening .envelope-letter-peek,
+        .envelope-card.opened .envelope-letter-peek {
+            transform: translateY(-22%);
+        }
+
+        /* Sello de lacre artesanal con CSS */
+        .wax-seal {
+            position: absolute;
+            top: 52%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.45s ease;
+            box-shadow: 
+                inset 0 2px 5px rgba(255, 255, 255, 0.35),
+                inset 0 -3px 6px rgba(0, 0, 0, 0.3),
+                0 4px 10px rgba(90, 30, 42, 0.35);
+        }
+
+        .wax-seal::before {
+            content: '';
+            position: absolute;
+            inset: 5px;
+            border-radius: 50%;
+            border: 1.5px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .wax-seal-wine {
+            background: radial-gradient(circle at 35% 35%, #9e3d50 0%, #7c2d3c 65%, #5a1e2a 100%);
+            color: #f7e6e9;
+        }
+
+        .wax-seal-gold {
+            background: radial-gradient(circle at 35% 35%, #e5c687 0%, #c5a059 65%, #967536 100%);
+            color: #fffdf9;
+        }
+
+        .envelope-card.opening .wax-seal,
+        .envelope-card.opened .wax-seal {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(1.35);
+            pointer-events: none;
+        }
+
+        /* =========================================
+           MODAL DE CARTA (ESTÉTICA PERGAMINO)
+           ========================================= */
+        .modal-backdrop {
+            background-color: rgba(45, 22, 27, 0.58);
+            backdrop-filter: blur(5px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+
+        .modal-backdrop.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .letter-paper {
+            background-color: var(--bg-paper);
+            background-image: radial-gradient(circle at 50% 0%, rgba(216, 140, 154, 0.06), transparent 70%);
+            box-shadow: 0 25px 60px -15px rgba(45, 22, 27, 0.35);
+            transform: translateY(25px) scale(0.96);
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+            position: relative;
+        }
+
+        .modal-backdrop.active .letter-paper {
+            transform: translateY(0) scale(1);
+        }
+
+        .letter-inner-frame {
+            border: 1px solid rgba(197, 160, 89, 0.45);
+            position: relative;
+        }
+
+        .letter-inner-frame::after {
+            content: '';
+            position: absolute;
+            inset: 4px;
+            border: 1px solid rgba(197, 160, 89, 0.2);
+            pointer-events: none;
+            border-radius: inherit;
+        }
+
+        /* Botones románticos */
+        .btn-wine {
+            background: linear-gradient(135deg, #8f3546 0%, #7c2d3c 100%);
+            color: #fffdf9;
+            box-shadow: 0 6px 18px -4px rgba(124, 45, 60, 0.45);
+            transition: all 0.25s ease;
+        }
+
+        .btn-wine:hover {
+            background: linear-gradient(135deg, #9e3d50 0%, #6b2432 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 22px -4px rgba(124, 45, 60, 0.55);
+        }
+
+        .btn-wine:active {
+            transform: translateY(0);
+        }
+
+        .btn-outline-gold {
+            background: transparent;
+            border: 1.5px solid var(--gold);
+            color: var(--wine);
+            transition: all 0.25s ease;
+        }
+
+        .btn-outline-gold:hover {
+            background: rgba(197, 160, 89, 0.12);
+        }
+
+        /* Toast de notificación elegante (reemplaza alert) */
+        #toast-message {
+            transform: translate(-50%, 20px);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        #toast-message.show {
+            transform: translate(-50%, 0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="relative antialiased selection:bg-[#f3dce0] selection:text-[#7c2d3c]">
+
+    <!-- Canvas de fondo: pétalos suaves y destellos dorados -->
+    <canvas id="bg-particles-canvas"></canvas>
+
+    <!-- Canvas de celebración: confeti dorado y corazones -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Contenedor principal -->
+    <main class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 flex flex-col items-center min-h-screen">
+        
+        <!-- Encabezado Romántico -->
+        <header class="text-center mb-8 sm:mb-10 max-w-2xl">
+            <!-- Ornamento floral/corazón minimalista en SVG -->
+            <div class="flex items-center justify-center gap-3 mb-3 text-[#c5a059]">
+                <svg class="w-12 h-4 opacity-80" viewBox="0 0 60 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M2 8H58" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+                    <path d="M45 8C48 4 53 4 56 8C53 12 48 12 45 8Z" fill="currentColor" fill-opacity="0.35"/>
+                </svg>
+                <svg class="w-5 h-5 text-[#d88c9a]" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>
+                <svg class="w-12 h-4 opacity-80" viewBox="0 0 60 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M2 8H58" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+                    <path d="M15 8C12 4 7 4 4 8C7 12 12 12 15 8Z" fill="currentColor" fill-opacity="0.35"/>
+                </svg>
+            </div>
+
+            <p id="header-eyebrow" class="text-xs sm:text-sm uppercase tracking-[0.25em] text-[#8c7276] font-medium mb-2">
+                Una historia en cuatro cartas
+            </p>
+            <h1 id="header-title" class="font-serif-title text-3xl sm:text-4xl md:text-5xl text-[#7c2d3c] font-semibold tracking-tight mb-3">
+                Para ti, con todo mi cariño
+            </h1>
+            <p class="text-sm sm:text-base text-[#8c7276] leading-relaxed">
+                Abre cada sobre en orden para descubrir el mensaje secreto que guardé para ti.
+            </p>
+        </header>
+
+        <!-- Panel de Frase Oculta (Revelación Progresiva) -->
+        <section aria-label="Frase secreta" class="w-full max-w-2xl bg-[#fffdf9]/85 backdrop-blur-sm border border-[#c5a059]/40 rounded-2xl p-5 sm:p-6 mb-9 shadow-sm">
+            <p class="text-center text-xs uppercase tracking-[0.2em] text-[#c5a059] font-semibold mb-4">
+                Mensaje Oculto
+            </p>
+            <div id="phrase-container" class="flex flex-wrap items-center justify-center gap-3 sm:gap-5">
+                <!-- Espacio 1 -->
+                <div id="slot-0" class="word-slot px-3 py-1.5 text-center rounded-t-md">
+                    <span class="word-placeholder absolute inset-0 flex items-center justify-center text-[#c5a059]/60 text-sm tracking-widest">• • •</span>
+                    <span class="word-text font-serif-title text-xl sm:text-2xl md:text-3xl text-[#7c2d3c] italic font-medium block">¿Quieres</span>
+                </div>
+                <!-- Espacio 2 -->
+                <div id="slot-1" class="word-slot px-3 py-1.5 text-center rounded-t-md">
+                    <span class="word-placeholder absolute inset-0 flex items-center justify-center text-[#c5a059]/60 text-sm tracking-widest">• • •</span>
+                    <span class="word-text font-serif-title text-xl sm:text-2xl md:text-3xl text-[#7c2d3c] italic font-medium block">casarte</span>
+                </div>
+                <!-- Espacio 3 -->
+                <div id="slot-2" class="word-slot px-3 py-1.5 text-center rounded-t-md">
+                    <span class="word-placeholder absolute inset-0 flex items-center justify-center text-[#c5a059]/60 text-sm tracking-widest">• • •</span>
+                    <span class="word-text font-serif-title text-xl sm:text-2xl md:text-3xl text-[#7c2d3c] italic font-medium block">conmigo</span>
+                </div>
+                <!-- Espacio 4 -->
+                <div id="slot-3" class="word-slot px-3 py-1.5 text-center rounded-t-md min-w-[48px]">
+                    <span class="word-placeholder absolute inset-0 flex items-center justify-center text-[#c5a059]/60 text-sm tracking-widest">?</span>
+                    <span class="word-text font-serif-title text-xl sm:text-2xl md:text-3xl text-[#c5a059] italic font-bold block">...?</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Cuadrícula de 4 Sobres Interactivos -->
+        <section aria-label="Cartas selladas" class="w-full max-w-3xl grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 mb-12">
+            <!-- Los sobres se generan dinámicamente desde JS para mantener el código limpio y editable -->
+            <div id="envelopes-grid" class="contents"></div>
+        </section>
+
+        <!-- Pie de página con botón discreto de reinicio -->
+        <footer class="mt-auto pt-4 pb-2 text-center">
+            <button id="btn-reset" type="button" class="inline-flex items-center gap-2 text-xs sm:text-sm text-[#8c7276] hover:text-[#7c2d3c] transition-colors px-4 py-2 rounded-full hover:bg-[#f3dce0]/40">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span>Volver a empezar</span>
+            </button>
+        </footer>
+    </main>
+
+    <!-- =========================================
+         MODAL DE CARTA DESPLEGADA
+         ========================================= -->
+    <div id="letter-modal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="letter-paper w-full max-w-xl rounded-2xl p-3 sm:p-4 my-auto">
+            <div class="letter-inner-frame rounded-xl px-6 py-7 sm:px-10 sm:py-9">
+                
+                <!-- Botón cerrar discreto -->
+                <button id="btn-close-modal" type="button" aria-label="Cerrar carta" class="absolute top-4 right-4 text-[#8c7276] hover:text-[#7c2d3c] p-2 rounded-full hover:bg-[#f3dce0]/40 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+
+                <!-- Encabezado de la carta -->
+                <div class="text-center mb-6">
+                    <span id="modal-roman" class="inline-block text-xs uppercase tracking-[0.25em] text-[#c5a059] font-semibold mb-1.5">
+                        Carta I
+                    </span>
+                    <h2 id="modal-title" class="font-serif-title text-2xl sm:text-3xl text-[#7c2d3c] font-semibold">
+                        Título de la carta
+                    </h2>
+                    <div class="w-16 h-px bg-gradient-to-r from-transparent via-[#c5a059] to-transparent mx-auto mt-3"></div>
+                </div>
+
+                <!-- Cuerpo de la carta -->
+                <div id="modal-body" class="font-serif-letter text-lg sm:text-xl text-[#4a3538] leading-relaxed sm:leading-loose space-y-4 text-center mb-7">
+                    <!-- Contenido inyectado dinámicamente -->
+                </div>
+
+                <!-- Pie de la carta: Palabra revelada (Cartas 1-3) -->
+                <div id="modal-word-reveal" class="hidden text-center border-t border-[#c5a059]/30 pt-5">
+                    <p class="text-xs uppercase tracking-[0.2em] text-[#8c7276] mb-1">Palabra revelada</p>
+                    <p id="modal-revealed-word" class="font-serif-title text-2xl sm:text-3xl text-[#7c2d3c] italic font-semibold mb-5">
+                        "¿Quieres"
+                    </p>
+                    <button id="btn-continue-letter" type="button" class="btn-wine px-7 py-2.5 rounded-full text-sm font-medium tracking-wide">
+                        Guardar palabra y continuar
+                    </button>
+                </div>
+
+                <!-- Pie especial de la Carta 4: Propuesta y botones interactivos -->
+                <div id="modal-proposal-actions" class="hidden text-center border-t border-[#c5a059]/30 pt-6">
+                    <p class="font-serif-title text-2xl sm:text-4xl text-[#7c2d3c] font-bold italic mb-2 phrase-complete-glow">
+                        ¿Quieres casarte conmigo?
+                    </p>
+                    <p id="modal-proposal-subtitle" class="text-sm sm:text-base text-[#8c7276] italic mb-7">
+                        Hoy en nuestro juego virtual... y ojalá, en un futuro, en la vida real.
+                    </p>
+                    
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+                        <button id="btn-accept" type="button" class="btn-wine w-full sm:w-auto px-8 py-3.5 rounded-full text-base font-semibold tracking-wide flex items-center justify-center gap-2">
+                            <span>¡Sí, acepto!</span>
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                            </svg>
+                        </button>
+                        <button id="btn-think" type="button" class="btn-outline-gold w-full sm:w-auto px-6 py-3 rounded-full text-sm font-medium">
+                            Déjame pensarlo...
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================
+         MODAL DE COMPROMISO SIMBÓLICO (PROMESA GUARDADA)
+         ========================================= -->
+    <div id="promise-modal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="letter-paper w-full max-w-lg rounded-2xl p-3 sm:p-4 my-auto">
+            <div class="letter-inner-frame rounded-xl px-6 py-8 sm:px-10 sm:py-10 text-center">
+                
+                <!-- Icono de anillos / corazón dorado -->
+                <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-br from-[#f3dce0] to-[#fbf6f0] border border-[#c5a059]/60 flex items-center justify-center shadow-sm">
+                    <svg class="w-8 h-8 text-[#c5a059]" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                    </svg>
+                </div>
+
+                <p class="text-xs uppercase tracking-[0.28em] text-[#c5a059] font-semibold mb-2">
+                    Certificado Simbólico
+                </p>
+                <h2 class="font-serif-title text-3xl sm:text-4xl text-[#7c2d3c] font-bold mb-3">
+                    Promesa Guardada
+                </h2>
+                <p class="font-serif-letter text-lg sm:text-xl text-[#4a3538] italic mb-6">
+                    "Dos corazones que se encontraron en un mundo virtual, con la ilusión de escribir su historia más allá de la pantalla."
+                </p>
+
+                <!-- Nombres y fecha -->
+                <div class="bg-[#fbf6f0] border border-[#c5a059]/35 rounded-xl py-4 px-5 mb-6">
+                    <p id="promise-names" class="font-serif-title text-xl sm:text-2xl text-[#7c2d3c] font-semibold mb-1">
+                        Tú & Yo
+                    </p>
+                    <p class="text-xs uppercase tracking-[0.18em] text-[#8c7276]" id="promise-date">
+                        <!-- Fecha automática en español -->
+                    </p>
+                </div>
+
+                <button id="btn-close-promise" type="button" class="btn-wine px-7 py-2.5 rounded-full text-sm font-medium">
+                    Guardar este recuerdo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast de aviso amable (para sobres bloqueados) -->
+    <div id="toast-message" class="fixed bottom-6 left-1/2 z-50 bg-[#7c2d3c] text-[#fffdf9] text-sm px-5 py-3 rounded-full shadow-lg flex items-center gap-2.5 max-w-[90vw]">
+        <svg class="w-4 h-4 text-[#e5cfa0] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+        </svg>
+        <span id="toast-text">Abre primero la carta anterior</span>
+    </div>
+
+    <script>
+        /* =====================================================================
+           CONFIGURACIÓN PERSONALIZABLE (EDITA AQUÍ NOMBRES Y TEXTOS)
+           ===================================================================== */
+        const CONFIG = {
+            // Nombre de la persona especial (aparece en el título y certificado final)
+            nombreElla: "Mi persona favorita",
+            // Tu nombre (aparece en el certificado final)
+            tuNombre: "Tu dúo",
+            // Subtítulo superior
+            subtituloSuperior: "Una historia en cuatro cartas",
+            // Título principal de la página
+            tituloPrincipal: "Para ti, con todo mi cariño",
+            // Subtítulo especial debajo de la pregunta final
+            subtituloPropuesta: "Hoy en nuestro juego virtual... y ojalá, en un futuro, en la vida real.",
+            
+            // Frases juguetonas para el botón "Déjame pensarlo..."
+            frasesPensarlo: [
+                "¿Segura? Prometo ser el mejor dúo",
+                "Piénsalo bien... hago muy buena compañía",
+                "¿Ni siquiera por nuestro juego?",
+                "Vamos, di que sí ✨",
+                "Sabes que quieres presionar el otro botón 😉"
+            ],
+
+            // Contenido de las 4 cartas
+            cartas: [
+                {
+                    id: 0,
+                    romano: "Carta I",
+                    etiquetaSobre: "I. Donde todo empezó",
+                    titulo: "I. Donde todo empezó",
+                    palabraRevelada: "¿Quieres",
+                    esFinal: false,
+                    parrafos: [
+                        "Nunca imaginé que coincidir contigo se convertiría en la parte más bonita de mis días.",
+                        "Entre partidas, charlas sin darnos cuenta de la hora y pequeños momentos compartidos, te fuiste volviendo alguien demasiado especial para mí."
+                    ]
+                },
+                {
+                    id: 1,
+                    romano: "Carta II",
+                    etiquetaSobre: "II. Lo que provocas en mí",
+                    titulo: "II. Lo que provocas en mí",
+                    palabraRevelada: "casarte",
+                    esFinal: false,
+                    parrafos: [
+                        "Me encanta lo fácil que es reír contigo, cómo cualquier día normal mejora en cuanto hablamos y la forma tan linda en que haces que cada recuerdo valga la pena.",
+                        "Contigo hasta los detalles más simples se sienten mágicos y auténticos."
+                    ]
+                },
+                {
+                    id: 2,
+                    romano: "Carta III",
+                    etiquetaSobre: "III. Más allá de la pantalla",
+                    titulo: "III. Más allá de la pantalla",
+                    palabraRevelada: "conmigo",
+                    esFinal: false,
+                    parrafos: [
+                        "Sé que hoy esta historia y esta promesa nacen dentro de un juego virtual, pero lo que siento cuando comparto mi tiempo contigo es completamente real.",
+                        "Y si me preguntas cuál es mi deseo más bonito, es que algún día todo esto cruce la pantalla y pueda hacerse realidad en la vida real."
+                    ]
+                },
+                {
+                    id: 3,
+                    romano: "Carta IV",
+                    etiquetaSobre: "IV. Mi pregunta para ti",
+                    titulo: "IV. Mi pregunta para ti",
+                    palabraRevelada: "...?",
+                    esFinal: true,
+                    parrafos: [
+                        "Por cada sonrisa, por cada aventura juntos y por todo lo que aún nos falta por vivir, hoy quiero hacerte una pregunta desde el corazón..."
+                    ]
+                }
+            ]
+        };
+
+        /* =====================================================================
+           ESTADO DE LA APLICACIÓN
+           ===================================================================== */
+        let state = {
+            // Índice de la siguiente carta desbloqueada (0 al inicio)
+            unlockedIndex: 0,
+            // Conjunto de IDs de cartas ya abiertas/leídas
+            openedLetters: new Set(),
+            // Carta actualmente visible en el modal
+            activeLetterId: null,
+            // Contador de clics/interacciones en el botón "Déjame pensarlo..."
+            thinkIndex: 0
+        };
+
+        /* =====================================================================
+           ELEMENTOS DEL DOM
+           ===================================================================== */
+        const envelopesGrid = document.getElementById('envelopes-grid');
+        const letterModal = document.getElementById('letter-modal');
+        const promiseModal = document.getElementById('promise-modal');
+        const toastEl = document.getElementById('toast-message');
+        const toastText = document.getElementById('toast-text');
+        const btnThink = document.getElementById('btn-think');
+        const btnAccept = document.getElementById('btn-accept');
+        const btnCloseModal = document.getElementById('btn-close-modal');
+        const btnContinueLetter = document.getElementById('btn-continue-letter');
+        const btnClosePromise = document.getElementById('btn-close-promise');
+        const btnReset = document.getElementById('btn-reset');
+
+        let toastTimeout = null;
+
+        /* =====================================================================
+           INICIALIZACIÓN DE TEXTOS Y RENDERIZADO DE SOBRES
+           ===================================================================== */
+        function initTextos() {
+            document.getElementById('header-eyebrow').textContent = CONFIG.subtituloSuperior;
+            document.getElementById('header-title').textContent = CONFIG.tituloPrincipal;
+            document.getElementById('modal-proposal-subtitle').textContent = CONFIG.subtituloPropuesta;
+            document.getElementById('promise-names').textContent = `${CONFIG.nombreElla} & ${CONFIG.tuNombre}`;
+            
+            // Fecha actual formateada en español
+            const hoy = new Date();
+            const opcionesFecha = { day: 'numeric', month: 'long', year: 'numeric' };
+            document.getElementById('promise-date').textContent = hoy.toLocaleDateString('es-ES', opcionesFecha);
+        }
+
+        function renderEnvelopes() {
+            envelopesGrid.innerHTML = '';
+
+            CONFIG.cartas.forEach((carta, index) => {
+                const isOpened = state.openedLetters.has(index);
+                const isAvailable = index <= state.unlockedIndex && !isOpened;
+                const isLocked = index > state.unlockedIndex;
+
+                let statusClass = 'locked';
+                let statusText = 'Cerrada';
+                if (isOpened) {
+                    statusClass = 'opened';
+                    statusText = 'Leída • Toca para releer';
+                } else if (isAvailable) {
+                    statusClass = 'available';
+                    statusText = carta.esFinal ? 'Desbloqueada • Toca para abrir' : 'Toca para abrir';
+                }
+
+                const sealClass = carta.esFinal ? 'wax-seal-gold' : 'wax-seal-wine';
+                const sealIcon = isLocked
+                    ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>`
+                    : `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+
+                const card = document.createElement('div');
+                card.className = `envelope-card ${statusClass} flex flex-col items-center`;
+                card.setAttribute('data-id', index);
+                card.setAttribute('role', 'button');
+                card.setAttribute('tabindex', '0');
+                card.setAttribute('aria-label', `${carta.etiquetaSobre} - ${statusText}`);
+
+                card.innerHTML = `
+                    <div class="envelope-body w-full">
+                        <div class="envelope-fold-left"></div>
+                        <div class="envelope-fold-right"></div>
+                        <div class="envelope-letter-peek">
+                            <span class="font-serif-title italic text-sm text-[#7c2d3c]/80">${carta.palabraRevelada}</span>
+                        </div>
+                        <div class="envelope-fold-bottom"></div>
+                        <div class="envelope-flap"></div>
+                        <div class="wax-seal ${sealClass}">
+                            ${sealIcon}
+                        </div>
+                    </div>
+                    <div class="mt-3 text-center">
+                        <h3 class="font-serif-title text-lg text-[#7c2d3c] font-medium">${carta.etiquetaSobre}</h3>
+                        <p class="text-xs tracking-wide ${isAvailable ? 'text-[#c5a059] font-semibold' : 'text-[#8c7276]'} mt-0.5">
+                            ${statusText}
+                        </p>
+                    </div>
+                `;
+
+                // Evento clic y teclado (accesibilidad)
+                card.addEventListener('click', () => handleEnvelopeClick(index, card));
+                card.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleEnvelopeClick(index, card);
+                    }
+                });
+
+                envelopesGrid.appendChild(card);
+            });
+        }
+
+        /* =====================================================================
+           LÓGICA DE APERTURA Y REVELACIÓN PROGRESIVA
+           ===================================================================== */
+        function handleEnvelopeClick(index, cardElement) {
+            // Si está bloqueada, mostrar aviso amable
+            if (index > state.unlockedIndex) {
+                const cartaAnterior = CONFIG.cartas[index - 1].romano;
+                showToast(`Primero abre la ${cartaAnterior} para descubrir esta historia.`);
+                return;
+            }
+
+            // Si ya fue abierta, abrir el modal directamente para releer
+            if (state.openedLetters.has(index)) {
+                openLetterModal(index);
+                return;
+            }
+
+            // Animación suave de apertura del sobre
+            cardElement.classList.add('opening');
+            
+            setTimeout(() => {
+                // Marcar como leída y desbloquear la siguiente
+                state.openedLetters.add(index);
+                if (index === state.unlockedIndex && state.unlockedIndex < CONFIG.cartas.length - 1) {
+                    state.unlockedIndex++;
+                }
+
+                // Revelar palabra en el panel superior
+                revealWordSlot(index);
+
+                // Abrir modal con el contenido de la carta
+                openLetterModal(index);
+
+                // Actualizar estado visual de los sobres
+                renderEnvelopes();
+            }, 420);
+        }
+
+        function revealWordSlot(index) {
+            const slot = document.getElementById(`slot-${index}`);
+            if (slot) {
+                slot.classList.add('revealed');
+            }
+            // Si se revelaron todas, iluminar la frase completa
+            if (state.openedLetters.size === CONFIG.cartas.length) {
+                document.getElementById('phrase-container').classList.add('phrase-complete-glow');
+            }
+        }
+
+        function openLetterModal(index) {
+            const carta = CONFIG.cartas[index];
+            state.activeLetterId = index;
+
+            document.getElementById('modal-roman').textContent = carta.romano;
+            document.getElementById('modal-title').textContent = carta.titulo;
+
+            const bodyContainer = document.getElementById('modal-body');
+            bodyContainer.innerHTML = carta.parrafos.map(p => `<p>${p}</p>`).join('');
+
+            const wordRevealEl = document.getElementById('modal-word-reveal');
+            const proposalActionsEl = document.getElementById('modal-proposal-actions');
+
+            if (carta.esFinal) {
+                wordRevealEl.classList.add('hidden');
+                proposalActionsEl.classList.remove('hidden');
+                // Restablecer texto del botón juguetón al abrir
+                state.thinkIndex = 0;
+                btnThink.textContent = "Déjame pensarlo...";
+            } else {
+                proposalActionsEl.classList.add('hidden');
+                wordRevealEl.classList.remove('hidden');
+                document.getElementById('modal-revealed-word').textContent = `"${carta.palabraRevelada}"`;
+            }
+
+            letterModal.classList.add('active');
+        }
+
+        function closeLetterModal() {
+            letterModal.classList.remove('active');
+            state.activeLetterId = null;
+        }
+
+        function showToast(mensaje) {
+            toastText.textContent = mensaje;
+            toastEl.classList.add('show');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastEl.classList.remove('show');
+            }, 3000);
+        }
+
+        /* =====================================================================
+           INTERACCIONES DE LA CARTA FINAL
+           ===================================================================== */
+        function handleThinkInteraction() {
+            const frases = CONFIG.frasesPensarlo;
+            btnThink.textContent = frases[state.thinkIndex % frases.length];
+            state.thinkIndex++;
+        }
+
+        // Cambia de frase al hacer clic o pasar el cursor (amigable en móvil y escritorio)
+        btnThink.addEventListener('click', handleThinkInteraction);
+        btnThink.addEventListener('mouseenter', () => {
+            if (window.matchMedia('(hover: hover)').matches) {
+                handleThinkInteraction();
+            }
+        });
+
+        // Al aceptar: cerrar carta, lanzar confeti y mostrar tarjeta de promesa
+        btnAccept.addEventListener('click', () => {
+            closeLetterModal();
+            launchCelebrationConfetti();
+            setTimeout(() => {
+                promiseModal.classList.add('active');
+            }, 250);
+        });
+
+        btnCloseModal.addEventListener('click', closeLetterModal);
+        btnContinueLetter.addEventListener('click', closeLetterModal);
+        btnClosePromise.addEventListener('click', () => {
+            promiseModal.classList.remove('active');
+        });
+
+        // Cerrar modales al hacer clic fuera del papel
+        letterModal.addEventListener('click', (e) => {
+            if (e.target === letterModal) closeLetterModal();
+        });
+        promiseModal.addEventListener('click', (e) => {
+            if (e.target === promiseModal) promiseModal.classList.remove('active');
+        });
+
+        // Botón reiniciar experiencia
+        btnReset.addEventListener('click', () => {
+            state.unlockedIndex = 0;
+            state.openedLetters.clear();
+            state.activeLetterId = null;
+            state.thinkIndex = 0;
+
+            for (let i = 0; i < 4; i++) {
+                const slot = document.getElementById(`slot-${i}`);
+                if (slot) slot.classList.remove('revealed');
+            }
+            document.getElementById('phrase-container').classList.remove('phrase-complete-glow');
+            
+            renderEnvelopes();
+            showToast("Las cartas han vuelto a sellarse.");
+        });
+
+        /* =====================================================================
+           ANIMACIÓN 1: PARTÍCULAS SUAVES EN EL FONDO (PÉTALOS Y DESTELLOS)
+           ===================================================================== */
+        function initBackgroundParticles() {
+            const canvas = document.getElementById('bg-particles-canvas');
+            const ctx = canvas.getContext('2d');
+            let width, height, particles = [];
+
+            function resize() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            }
+            resize();
+            window.addEventListener('resize', resize);
+
+            const count = Math.min(28, Math.floor(window.innerWidth / 45));
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    size: Math.random() * 4 + 2,
+                    speedY: Math.random() * 0.4 + 0.15,
+                    speedX: (Math.random() - 0.5) * 0.3,
+                    opacity: Math.random() * 0.45 + 0.15,
+                    type: Math.random() > 0.45 ? 'gold' : 'petal',
+                    angle: Math.random() * Math.PI * 2,
+                    spin: (Math.random() - 0.5) * 0.015
+                });
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, width, height);
+                particles.forEach(p => {
+                    p.y += p.speedY;
+                    p.x += p.speedX + Math.sin(p.angle) * 0.15;
+                    p.angle += p.spin;
+
+                    if (p.y > height + 10) {
+                        p.y = -10;
+                        p.x = Math.random() * width;
+                    }
+                    if (p.x > width + 10) p.x = -10;
+                    if (p.x < -10) p.x = width + 10;
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.angle);
+                    ctx.globalAlpha = p.opacity;
+
+                    if (p.type === 'gold') {
+                        ctx.fillStyle = '#c5a059';
+                        ctx.beginPath();
+                        ctx.arc(0, 0, p.size * 0.6, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else {
+                        ctx.fillStyle = '#d88c9a';
+                        ctx.beginPath();
+                        ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                });
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        /* =====================================================================
+           ANIMACIÓN 2: CONFETI DORADO Y CORAZONES AL ACEPTAR
+           ===================================================================== */
+        function launchCelebrationConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#c5a059', '#e5cfa0', '#d88c9a', '#7c2d3c', '#f3dce0'];
+            const pieces = [];
+
+            for (let i = 0; i < 110; i++) {
+                pieces.push({
+                    x: canvas.width / 2 + (Math.random() - 0.5) * 200,
+                    y: canvas.height / 2 + (Math.random() - 0.5) * 100,
+                    vx: (Math.random() - 0.5) * 12,
+                    vy: Math.random() * -12 - 3,
+                    size: Math.random() * 8 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    isHeart: Math.random() > 0.6,
+                    rotation: Math.random() * Math.PI * 2,
+                    rotSpeed: (Math.random() - 0.5) * 0.15,
+                    alpha: 1
+                });
+            }
+
+            function drawHeart(ctx, size) {
+                ctx.beginPath();
+                const topCurveHeight = size * 0.3;
+                ctx.moveTo(0, topCurveHeight);
+                ctx.bezierCurveTo(0, 0, -size / 2, 0, -size / 2, topCurveHeight);
+                ctx.bezierCurveTo(-size / 2, (size + topCurveHeight) / 2, 0, (size + topCurveHeight) / 1.2, 0, size);
+                ctx.bezierCurveTo(0, (size + topCurveHeight) / 1.2, size / 2, (size + topCurveHeight) / 2, size / 2, topCurveHeight);
+                ctx.bezierCurveTo(size / 2, 0, 0, 0, 0, topCurveHeight);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            let frame = 0;
+            function update() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let activePieces = 0;
+
+                pieces.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.22; // Gravedad suave
+                    p.vx *= 0.99;
+                    p.rotation += p.rotSpeed;
+                    if (frame > 90) p.alpha -= 0.015;
+
+                    if (p.alpha > 0 && p.y < canvas.height + 30) {
+                        activePieces++;
+                        ctx.save();
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate(p.rotation);
+                        ctx.globalAlpha = Math.max(0, p.alpha);
+                        ctx.fillStyle = p.color;
+
+                        if (p.isHeart) {
+                            drawHeart(ctx, p.size);
+                        } else {
+                            ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+                        }
+                        ctx.restore();
+                    }
+                });
+
+                frame++;
+                if (activePieces > 0) {
+                    requestAnimationFrame(update);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            update();
+        }
+
+        /* =====================================================================
+           ARRANQUE AL CARGAR LA PÁGINA
+           ===================================================================== */
+        window.onload = function () {
+            initTextos();
+            renderEnvelopes();
+            initBackgroundParticles();
+        };
+    </script>
+</body>
+</html>
